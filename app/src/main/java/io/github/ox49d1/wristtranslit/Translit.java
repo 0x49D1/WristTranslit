@@ -5,6 +5,7 @@ import android.icu.lang.UCharacter;
 import android.icu.text.Transliterator;
 import java.lang.Character.UnicodeScript;
 import java.util.*;
+import java.util.regex.Pattern;
 
 /** Rewrites what the watch can't draw: other scripts into Latin, rare emoji into words. */
 final class Translit {
@@ -16,17 +17,22 @@ final class Translit {
     };
     static final String DEFAULT_KEEP = "\uD83D\uDC4D\uD83D\uDC4E\u2764";
 
-    // Georgian as people type it: U+10D0 to U+10F0, without the apostrophes
+    // Georgian as people type it: U+10D0 to U+10F0, without the apostrophes, ფ as f
     private static final String[] GEORGIAN = {
         "a", "b", "g", "d", "e", "v", "z", "t", "i", "k", "l", "m", "n", "o", "p", "zh", "r",
-        "s", "t", "u", "p", "k", "gh", "q", "sh", "ch", "ts", "dz", "ts", "ch", "kh", "j", "h"
+        "s", "t", "u", "f", "k", "gh", "q", "sh", "ch", "ts", "dz", "ts", "ch", "kh", "j", "h"
     };
 
     private static Transliterator any;
 
+    /** Web addresses, leaving the punctuation that ends the sentence. */
+    private static final Pattern LINK = Pattern.compile(
+            "(?i)\\b(?:https?://|www\\.)[^\\s<>\"]*[^\\s<>\".,;:!?)\\]}']");
+
     static String apply(CharSequence in, SharedPreferences p) {
         if (in == null) return "";
-        String text = latin(in.toString(), p.getStringSet("original", new HashSet<>()));
+        // a tracking link can fill several watch screens
+        String text = latin(LINK.matcher(in).replaceAll("[link]"), p.getStringSet("original", new HashSet<>()));
         // Azerbaijani is Latin already, but few watch fonts have this letter
         text = text.replace('\u0259', 'e').replace('\u018F', 'E');
         return p.getBoolean("emoji", true) ? emoji(text, p.getString("keep", DEFAULT_KEEP)) : text;
