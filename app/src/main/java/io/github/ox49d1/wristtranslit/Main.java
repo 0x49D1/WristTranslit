@@ -58,10 +58,22 @@ public class Main extends Activity {
          "Many watches can't draw Georgian, Armenian and other scripts, so messages arrive blank "
          + "or as boxes.\n\nWristTranslit posts a copy in Latin letters, which your watch can show:\n\n"
          + "გამარჯობა  →  gamarjoba"},
-        {"🔔", "Let it read notifications",
-         "Android asks you to allow two things: showing notifications, and reading them.\n\n"
-         + "If reading is greyed out as a \"restricted setting\", open the app's info page, tap ⋮ and "
-         + "choose \"Allow restricted settings\".\n\nThe app has no internet permission."},
+        {"🔐", "A special Android permission",
+         "To rewrite a message, the app has to read it when it arrives. Android calls this "
+         + "\"notification access\", and you can only switch it on yourself, in Settings.\n\n"
+         + "Android will warn you that it lets the app read ALL notifications, including personal "
+         + "messages. That's true of the permission, so here is what WristTranslit does with it:\n\n"
+         + "• copies only the apps you tick\n"
+         + "• for other apps, only notes which ones send messages, to list them first\n"
+         + "• has no internet permission\n\n"
+         + "Your watch app receives the copies. You can switch access off at any time."},
+        {"🔔", "Turn it on",
+         "1. Allow notifications, so the app can post the copies.\n\n"
+         + "2. Allow reading: in the list Android opens, pick WristTranslit, switch it on and "
+         + "confirm.\n\n"
+         + "If Android says \"Restricted setting\" (usual for apps installed from a file): press OK, "
+         + "open App info below, tap ⋮ at the top right, choose \"Allow restricted settings\", "
+         + "then do step 2 again."},
         {"💬", "Choose your chat apps",
          "Only the apps you tick are copied. They're grouped into messaging, email, banking and "
          + "browsers, and you can search for any app."},
@@ -155,9 +167,11 @@ public class Main extends Activity {
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         TextView text = ui.text(body, p[2], 16, ui.muted);
-        text.setGravity(Gravity.CENTER);
+        // lists and steps read better from the left
+        text.setGravity(p[2].contains("\n• ") || p[2].startsWith("1.") ? Gravity.START : Gravity.CENTER);
         text.setLineSpacing(0, 1.15f);
         text.setPadding(ui.dp(8), ui.dp(16), ui.dp(8), 0);
+        if (p[1].equals("Turn it on")) permissions(body);
 
         LinearLayout foot = ui.column();
         foot.setPadding(ui.dp(24), 0, ui.dp(24), ui.dp(16));
@@ -174,6 +188,27 @@ public class Main extends Activity {
         });
         ui.button(foot, "Skip", false, v -> finishGuide())
                 .setVisibility(last ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    /** The buttons of the "Turn it on" page; each shows a tick once done. */
+    private void permissions(LinearLayout body) {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        boolean posts = nm.areNotificationsEnabled();
+        boolean reads = nm.isNotificationListenerAccessGranted(new ComponentName(this, Listener.class));
+        ui.button(body, posts ? "✓ Notifications allowed" : "1. Allow notifications", !posts,
+                v -> askToPost());
+        ui.button(body, reads ? "✓ Reading allowed" : "2. Allow reading", !reads,
+                v -> openListenerSettings());
+        if (!reads) ui.button(body, "Restricted? Open App info", false, v -> openAppInfo());
+    }
+
+    private void openListenerSettings() {
+        startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+    }
+
+    private void openAppInfo() {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName())));
     }
 
     private void finishGuide() {
@@ -204,11 +239,8 @@ public class Main extends Activity {
             ui.button(setup, "Show setup steps", false, v -> { showSteps = true; render(); });
         } else {
         step(setup, posts, 1, "Show notifications", null, "Allow", v -> askToPost());
-        step(setup, reads, 2, "Read notifications", null, "Allow", v ->
-                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        if (!reads) ui.button(setup, "Greyed out? Open app info", false, v -> startActivity(
-                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:" + getPackageName()))));
+        step(setup, reads, 2, "Read notifications", null, "Allow", v -> openListenerSettings());
+        if (!reads) ui.button(setup, "Greyed out? Open app info", false, v -> openAppInfo());
         step(setup, chosen > 0, 3, "Choose apps",
                 chosen == 0 ? "None chosen yet" : chosen + " chosen",
                 chosen == 0 ? "Choose" : "Change", v -> show(APPS));
