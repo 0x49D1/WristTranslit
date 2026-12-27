@@ -302,11 +302,24 @@ public class Main extends Activity {
                 + "switch this off.", 14, ui.muted);
 
         ui.button(body, "Show the tutorial again", false, v -> { page = 0; show(GUIDE); });
+        TextView version = ui.text(body, version(), 13, ui.muted);
+        version.setGravity(Gravity.CENTER);
+        version.setTextIsSelectable(true);     // testers can copy it into a report
     }
 
     private void preset(Set<String> original) {
         prefs.edit().putStringSet("original", new HashSet<>(original)).apply();
         render();
+    }
+
+    private String version() {
+        try {
+            android.content.pm.PackageInfo i = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return "Version " + i.versionName + " (" + i.getLongVersionCode() + ") · Android "
+                    + Build.VERSION.RELEASE;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "";
+        }
     }
 
     /** One line of the checklist: a mark, what it is, and the button that does it. */
