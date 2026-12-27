@@ -263,7 +263,7 @@ public class Main extends Activity {
         ui.text(lang, "Pick your watch, and only what it can't draw becomes Latin letters.",
                 14, ui.muted);
         ui.button(lang, (coros ? "✓ " : "") + "COROS", coros, v -> preset(COROS_DRAWS));
-        ui.button(lang, (garmin ? "✓ " : "") + "Garmin (2022 or newer)", garmin,
+        ui.button(lang, (garmin ? "✓ " : "") + "Garmin", garmin,
                 v -> preset(GARMIN_DRAWS));
         ui.button(lang, (suunto ? "✓ " : "") + "Suunto", suunto, v -> preset(SUUNTO_DRAWS));
         ui.button(lang, (all ? "✓ " : "") + "Other watch: convert everything", all,
