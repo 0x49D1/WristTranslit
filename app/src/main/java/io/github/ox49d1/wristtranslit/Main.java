@@ -48,6 +48,10 @@ public class Main extends Activity {
             "bank|ბანკ|банк|wallet|paypal|paysera|revolut|transferwise|binance"
             + "|(^|[. _])(pay|tbc|bog|wise)([. _]|$)|walletnfcrel|paisa");
 
+    /** From Garmin's language list for watches released since 2022: no Georgian. */
+    private static final Set<String> GARMIN_DRAWS = new HashSet<>(Arrays.asList(
+            "CYRILLIC", "GREEK", "HEBREW", "ARABIC", "HAN", "HIRAGANA", "KATAKANA", "HANGUL", "THAI"));
+
     /** Title and body of each tutorial page. */
     private static final String[][] PAGES = {
         {"⌚", "Your language, on your wrist",
@@ -222,10 +226,13 @@ public class Main extends Activity {
         ui.title(lang, "Languages");
         boolean coros = strings("original").equals(COROS_DRAWS);
         boolean suunto = strings("original").equals(SUUNTO_DRAWS);
+        boolean garmin = strings("original").equals(GARMIN_DRAWS);
         boolean all = strings("original").isEmpty();
         ui.text(lang, "Pick your watch, and only what it can't draw becomes Latin letters.",
                 14, ui.muted);
         ui.button(lang, (coros ? "✓ " : "") + "COROS", coros, v -> preset(COROS_DRAWS));
+        ui.button(lang, (garmin ? "✓ " : "") + "Garmin (2022 or newer)", garmin,
+                v -> preset(GARMIN_DRAWS));
         ui.button(lang, (suunto ? "✓ " : "") + "Suunto", suunto, v -> preset(SUUNTO_DRAWS));
         ui.button(lang, (all ? "✓ " : "") + "Other watch: convert everything", all,
                 v -> preset(new HashSet<>()));
