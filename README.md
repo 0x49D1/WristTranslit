@@ -29,6 +29,10 @@ written in Latin letters. Your watch's companion app forwards that copy.
 - Copies clear from the phone after 10 seconds.
 - Interface in English, Russian, Georgian, Armenian, Arabic, Persian and Azerbaijani.
 
+## Download
+
+APKs are on the [releases page](https://github.com/0x49D1/WristTranslit/releases).
+
 ## Setup
 
 1. Install the APK and follow the tutorial.
