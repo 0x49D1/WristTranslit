@@ -11,7 +11,8 @@ final class Translit {
     /** Scripts that can be exempted, for watches that draw them. */
     static final UnicodeScript[] SCRIPTS = {
         UnicodeScript.CYRILLIC, UnicodeScript.GREEK, UnicodeScript.HAN, UnicodeScript.HIRAGANA,
-        UnicodeScript.KATAKANA, UnicodeScript.HANGUL, UnicodeScript.THAI
+        UnicodeScript.KATAKANA, UnicodeScript.HANGUL, UnicodeScript.THAI,
+        UnicodeScript.HEBREW, UnicodeScript.ARABIC
     };
     static final String DEFAULT_KEEP = "\uD83D\uDC4D\uD83D\uDC4E\u2764";
 

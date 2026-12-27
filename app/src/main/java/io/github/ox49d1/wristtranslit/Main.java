@@ -34,6 +34,10 @@ public class Main extends Activity {
     private static final Set<String> COROS_DRAWS = new HashSet<>(Arrays.asList(
             "CYRILLIC", "HAN", "HIRAGANA", "KATAKANA", "HANGUL", "THAI"));
 
+    /** From the 9 Peak Pro's language list. */
+    private static final Set<String> SUUNTO_DRAWS = new HashSet<>(Arrays.asList(
+            "CYRILLIC", "GREEK", "HEBREW", "HAN", "HIRAGANA", "KATAKANA", "HANGUL", "THAI"));
+
     /** Title and body of each tutorial page. */
     private static final String[][] PAGES = {
         {"⌚", "Your language, on your wrist",
@@ -201,14 +205,16 @@ public class Main extends Activity {
         LinearLayout lang = ui.card(body);
         ui.title(lang, "Languages");
         boolean coros = strings("original").equals(COROS_DRAWS);
+        boolean suunto = strings("original").equals(SUUNTO_DRAWS);
         boolean all = strings("original").isEmpty();
         ui.text(lang, "Pick your watch, and only what it can't draw becomes Latin letters.",
                 14, ui.muted);
         ui.button(lang, (coros ? "✓ " : "") + "COROS", coros, v -> preset(COROS_DRAWS));
+        ui.button(lang, (suunto ? "✓ " : "") + "Suunto", suunto, v -> preset(SUUNTO_DRAWS));
         ui.button(lang, (all ? "✓ " : "") + "Other watch: convert everything", all,
                 v -> preset(new HashSet<>()));
         ui.button(lang, "Test what my watch can draw", false, v -> send(true, "Watch test",
-                "RU Привет\nEL Γειά\nZH 你好\nJA こんにちは\nKO 안녕\nTH สวัสดี"));
+                "RU Привет\nEL Γειά\nZH 你好\nJA こんにちは\nKO 안녕\nTH สวัสดี\nHE שלום\nAR مرحبا\nKA გამარჯობა"));
         ui.title(lang, "Keep in original");
         ui.text(lang, "Adjust after the test: switch on what you can read on the watch.",
                 14, ui.muted);
