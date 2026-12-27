@@ -87,7 +87,7 @@ public class Main extends Activity {
     private SharedPreferences prefs;
     private int screen, page, scrollHome;
     private ScrollView scroll;
-    private boolean showSteps;
+    private boolean showSteps, showKeep;
 
     @Override protected void onCreate(Bundle state) {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -270,14 +270,19 @@ public class Main extends Activity {
                 v -> preset(new HashSet<>()));
         ui.button(lang, "Test what my watch can draw", false, v -> send(true, "Watch test",
                 "RU Привет\nEL Γειά\nZH 你好\nJA こんにちは\nKO 안녕\nTH สวัสดี\nHE שלום\nAR مرحبا\nKA გამარჯობა"));
-        ui.title(lang, "Keep in original");
-        ui.text(lang, "Adjust after the test: switch on what you can read on the watch.",
-                14, ui.muted);
-        for (UnicodeScript sc : Translit.SCRIPTS) {
-            String label = sc.name().charAt(0) + sc.name().substring(1).toLowerCase(Locale.ROOT);
-            if (sc == UnicodeScript.HAN) label = "Chinese characters";
-            toggle(lang, label, strings("original").contains(sc.name()),
-                    on -> member("original", sc.name(), on));
+        boolean custom = !coros && !suunto && !all && !strings("original").equals(GARMIN_DRAWS);
+        ui.button(lang, showKeep ? "Hide languages ▴"
+                : custom ? "Adjust by language (custom) ▾" : "Adjust by language ▾", false,
+                v -> { showKeep = !showKeep; render(); });
+        if (showKeep) {
+            ui.text(lang, "Switch on what you can read on the watch. It stays in the original.",
+                    14, ui.muted);
+            for (UnicodeScript sc : Translit.SCRIPTS) {
+                String label = sc.name().charAt(0) + sc.name().substring(1).toLowerCase(Locale.ROOT);
+                if (sc == UnicodeScript.HAN) label = "Chinese characters";
+                toggle(lang, label, strings("original").contains(sc.name()),
+                        on -> member("original", sc.name(), on));
+            }
         }
 
         LinearLayout emoji = ui.card(body);
