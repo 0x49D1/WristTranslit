@@ -39,8 +39,9 @@ public class Main extends Activity {
     private static final Set<String> SUUNTO_DRAWS = new HashSet<>(Arrays.asList(
             "CYRILLIC", "GREEK", "HEBREW", "HAN", "HIRAGANA", "KATAKANA", "HANGUL", "THAI"));
 
-    private static final String[] GROUPS = {
-        "Messaging", "Email", "Banking and payments", "Browsers", "Other apps"
+    private static final int[] GROUPS = {
+        R.string.group_messaging, R.string.group_email, R.string.group_money,
+        R.string.group_browsers, R.string.group_other
     };
 
     /** Android has no category for banks: go by words in the package or name. */
@@ -52,35 +53,13 @@ public class Main extends Activity {
     private static final Set<String> GARMIN_DRAWS = new HashSet<>(Arrays.asList(
             "CYRILLIC", "GREEK", "HEBREW", "ARABIC", "HAN", "HIRAGANA", "KATAKANA", "HANGUL", "THAI"));
 
-    /** Title and body of each tutorial page. */
-    private static final String[][] PAGES = {
-        {"⌚", "Your language, on your wrist",
-         "Many watches can't draw Georgian, Armenian and other scripts, so messages arrive blank "
-         + "or as boxes.\n\nWristTranslit posts a copy in Latin letters, which your watch can show:\n\n"
-         + "გამარჯობა  →  gamarjoba"},
-        {"🔐", "A special Android permission",
-         "To rewrite a message, the app has to read it when it arrives. Android calls this "
-         + "\"notification access\", and you can only switch it on yourself, in Settings.\n\n"
-         + "Android will warn you that it lets the app read ALL notifications, including personal "
-         + "messages. That's true of the permission, so here is what WristTranslit does with it:\n\n"
-         + "• copies only the apps you tick\n"
-         + "• for other apps, only notes which ones send messages, to list them first\n"
-         + "• has no internet permission\n\n"
-         + "Your watch app receives the copies. You can switch access off at any time."},
-        {"🔔", "Turn it on",
-         "1. Allow notifications, so the app can post the copies.\n\n"
-         + "2. Allow reading: in the list Android opens, pick WristTranslit, switch it on and "
-         + "confirm.\n\n"
-         + "If Android says \"Restricted setting\" (usual for apps installed from a file): press OK, "
-         + "open App info below, tap ⋮ at the top right, choose \"Allow restricted settings\", "
-         + "then do step 2 again."},
-        {"💬", "Choose your chat apps",
-         "Only the apps you tick are copied. They're grouped into messaging, email, banking and "
-         + "browsers, and you can search for any app."},
-        {"✅", "One switch in your watch app",
-         "In your watch's companion app, open notification settings:\n\n"
-         + "• turn ON WristTranslit\n• turn OFF the apps you ticked\n\n"
-         + "Otherwise each message arrives twice. Then send a test from the main screen."},
+    /** Emoji, title and body of each tutorial page. */
+    private static final Object[][] PAGES = {
+        {"⌚", R.string.intro_title, R.string.intro_text},
+        {"🔐", R.string.why_title, R.string.why_text},
+        {"🔔", R.string.on_title, R.string.on_text},
+        {"💬", R.string.apps_page_title, R.string.apps_page_text},
+        {"✅", R.string.watch_page_title, R.string.watch_page_text},
     };
 
     private Ui ui;
@@ -160,18 +139,20 @@ public class Main extends Activity {
     // ---- tutorial
 
     private void guide(LinearLayout root, LinearLayout body) {
-        String[] p = PAGES[page];
+        Object[] p = PAGES[page];
+        String words = getString((int) p[2]);
         body.setGravity(Gravity.CENTER_VERTICAL);
-        ui.text(body, p[0], 56, ui.text).setGravity(Gravity.CENTER);
-        TextView title = ui.title(body, p[1]);
+        ui.text(body, (String) p[0], 56, ui.text).setGravity(Gravity.CENTER);
+        TextView title = ui.title(body, getString((int) p[1]));
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
-        TextView text = ui.text(body, p[2], 16, ui.muted);
+        TextView text = ui.text(body, words, 16, ui.muted);
         // lists and steps read better from the left
-        text.setGravity(p[2].contains("\n• ") || p[2].startsWith("1.") ? Gravity.START : Gravity.CENTER);
+        text.setGravity(words.contains("\n• ") || words.startsWith("1.") ? Gravity.START : Gravity.CENTER);
         text.setLineSpacing(0, 1.15f);
         text.setPadding(ui.dp(8), ui.dp(16), ui.dp(8), 0);
-        if (p[1].equals("Turn it on")) permissions(body);
+        if ((int) p[1] == R.string.on_title) permissions(body);
+        if (page == 0) languageButton(body);
 
         LinearLayout foot = ui.column();
         foot.setPadding(ui.dp(24), 0, ui.dp(24), ui.dp(16));
@@ -180,13 +161,13 @@ public class Main extends Activity {
         for (int i = 0; i < PAGES.length; i++) dots.append(i == page ? "● " : "○ ");
         TextView d = ui.text(foot, dots.toString().trim(), 14, ui.accent);
         d.setGravity(Gravity.CENTER);
-        d.setContentDescription("Page " + (page + 1) + " of " + PAGES.length);
+        d.setContentDescription(getString(R.string.page_of, page + 1, PAGES.length));
         boolean last = page == PAGES.length - 1;
-        ui.button(foot, last ? "Start setup" : "Next", true, v -> {
+        ui.button(foot, getString(last ? R.string.start : R.string.next), true, v -> {
             if (!last) { page++; render(); }
             else finishGuide();
         });
-        ui.button(foot, "Skip", false, v -> finishGuide())
+        ui.button(foot, getString(R.string.skip), false, v -> finishGuide())
                 .setVisibility(last ? View.INVISIBLE : View.VISIBLE);
     }
 
@@ -195,11 +176,11 @@ public class Main extends Activity {
         NotificationManager nm = getSystemService(NotificationManager.class);
         boolean posts = nm.areNotificationsEnabled();
         boolean reads = nm.isNotificationListenerAccessGranted(new ComponentName(this, Listener.class));
-        ui.button(body, posts ? "✓ Notifications allowed" : "1. Allow notifications", !posts,
+        ui.button(body, getString(posts ? R.string.posts_done : R.string.posts_do), !posts,
                 v -> askToPost());
-        ui.button(body, reads ? "✓ Reading allowed" : "2. Allow reading", !reads,
+        ui.button(body, getString(reads ? R.string.reads_done : R.string.reads_do), !reads,
                 v -> openListenerSettings());
-        if (!reads) ui.button(body, "Restricted? Open App info", false, v -> openAppInfo());
+        if (!reads) ui.button(body, getString(R.string.restricted), false, v -> openAppInfo());
     }
 
     private void openListenerSettings() {
@@ -230,23 +211,23 @@ public class Main extends Activity {
         boolean watch = prefs.getBoolean("watch", false);
         int done = (posts ? 1 : 0) + (reads ? 1 : 0) + (chosen > 0 ? 1 : 0) + (watch ? 1 : 0);
 
-        ui.text(body, done == 4 ? "Ready: copies are sent to your watch."
-                : "Setup: " + done + " of 4 done", 15, done == 4 ? ui.ok : ui.muted)
+        ui.text(body, done == 4 ? getString(R.string.ready)
+                : getString(R.string.progress, done), 15, done == 4 ? ui.ok : ui.muted)
                 .setPadding(0, 0, 0, ui.dp(12));
 
         LinearLayout setup = ui.card(body);
         if (done == 4 && !showSteps) {
-            ui.button(setup, "Show setup steps", false, v -> { showSteps = true; render(); });
+            ui.button(setup, getString(R.string.show_steps), false, v -> { showSteps = true; render(); });
         } else {
-        step(setup, posts, 1, "Show notifications", null, "Allow", v -> askToPost());
-        step(setup, reads, 2, "Read notifications", null, "Allow", v -> openListenerSettings());
-        if (!reads) ui.button(setup, "Greyed out? Open app info", false, v -> openAppInfo());
-        step(setup, chosen > 0, 3, "Choose apps",
-                chosen == 0 ? "None chosen yet" : chosen + " chosen",
-                chosen == 0 ? "Choose" : "Change", v -> show(APPS));
-        step(setup, watch, 4, "Set up your watch app",
-                "Turn on WristTranslit there, turn off the chosen apps.",
-                watch ? "Undo" : "I've done it", v -> {
+        step(setup, posts, 1, getString(R.string.step_posts), null, getString(R.string.allow), v -> askToPost());
+        step(setup, reads, 2, getString(R.string.step_reads), null, getString(R.string.allow), v -> openListenerSettings());
+        if (!reads) ui.button(setup, getString(R.string.greyed), false, v -> openAppInfo());
+        step(setup, chosen > 0, 3, getString(R.string.step_apps),
+                chosen == 0 ? getString(R.string.none_chosen) : getString(R.string.chosen, chosen),
+                getString(chosen == 0 ? R.string.choose : R.string.change), v -> show(APPS));
+        step(setup, watch, 4, getString(R.string.step_watch),
+                getString(R.string.step_watch_detail),
+                getString(watch ? R.string.undo : R.string.did_it), v -> {
                     prefs.edit().putBoolean("watch", !watch).apply();
                     render();
                 });
@@ -255,61 +236,89 @@ public class Main extends Activity {
         preview(body);
 
         LinearLayout lang = ui.card(body);
-        ui.title(lang, "Languages");
+        ui.title(lang, getString(R.string.languages));
         boolean coros = strings("original").equals(COROS_DRAWS);
         boolean suunto = strings("original").equals(SUUNTO_DRAWS);
         boolean garmin = strings("original").equals(GARMIN_DRAWS);
         boolean all = strings("original").isEmpty();
-        ui.text(lang, "Pick your watch, and only what it can't draw becomes Latin letters.",
+        ui.text(lang, getString(R.string.pick_watch),
                 14, ui.muted);
         ui.button(lang, (coros ? "✓ " : "") + "COROS", coros, v -> preset(COROS_DRAWS));
         ui.button(lang, (garmin ? "✓ " : "") + "Garmin", garmin,
                 v -> preset(GARMIN_DRAWS));
         ui.button(lang, (suunto ? "✓ " : "") + "Suunto", suunto, v -> preset(SUUNTO_DRAWS));
-        ui.button(lang, (all ? "✓ " : "") + "Other watch: convert everything", all,
+        ui.button(lang, (all ? "✓ " : "") + getString(R.string.other_watch), all,
                 v -> preset(new HashSet<>()));
-        ui.button(lang, "Test what my watch can draw", false, v -> send(true, "Watch test",
+        ui.button(lang, getString(R.string.test_watch), false, v -> send(true, getString(R.string.watch_test),
                 "RU Привет\nEL Γειά\nZH 你好\nJA こんにちは\nKO 안녕\nTH สวัสดี\nHE שלום\nAR مرحبا\nKA გამარჯობა"));
         boolean custom = !coros && !suunto && !all && !strings("original").equals(GARMIN_DRAWS);
-        ui.button(lang, showKeep ? "Hide languages ▴"
-                : custom ? "Adjust by language (custom) ▾" : "Adjust by language ▾", false,
+        ui.button(lang, getString(showKeep ? R.string.hide_languages
+                : custom ? R.string.adjust_custom : R.string.adjust), false,
                 v -> { showKeep = !showKeep; render(); });
         if (showKeep) {
-            ui.text(lang, "Switch on what you can read on the watch. It stays in the original.",
+            ui.text(lang, getString(R.string.adjust_text),
                     14, ui.muted);
             for (UnicodeScript sc : Translit.SCRIPTS) {
-                String label = sc.name().charAt(0) + sc.name().substring(1).toLowerCase(Locale.ROOT);
-                if (sc == UnicodeScript.HAN) label = "Chinese characters";
+                String label = scriptName(sc);
                 toggle(lang, label, strings("original").contains(sc.name()),
                         on -> member("original", sc.name(), on));
             }
         }
 
+        toggle(lang, getString(R.string.schwa), prefs.getBoolean("schwa", true), on -> {
+            prefs.edit().putBoolean("schwa", on).apply();
+            scroll.post(this::render);
+        });
+
         LinearLayout emoji = ui.card(body);
-        ui.title(emoji, "Emoji");
-        toggle(emoji, "Write rare emoji as words, like [fire]", prefs.getBoolean("emoji", true),
+        ui.title(emoji, getString(R.string.emoji));
+        toggle(emoji, getString(R.string.emoji_words), prefs.getBoolean("emoji", true),
                 on -> {
             prefs.edit().putBoolean("emoji", on).apply();
             scroll.post(this::render);   // so the preview follows
         });
-        ui.text(emoji, "Faces are always kept. Also keep these:", 14, ui.muted);
+        ui.text(emoji, getString(R.string.emoji_keep_text), 14, ui.muted);
         EditText keep = field(emoji, prefs.getString("keep", Translit.DEFAULT_KEEP),
                 s -> prefs.edit().putString("keep", s).apply());
-        keep.setContentDescription("Emoji to keep");
-        ui.button(emoji, "Send untouched emoji to the watch", false, v -> send(true, "Emoji test",
+        keep.setContentDescription(getString(R.string.emoji_keep));
+        ui.button(emoji, getString(R.string.emoji_send), false, v -> send(true, getString(R.string.emoji_test),
                 "😂 👍🏽 ❤️ 🔥 🎉 🤣 🥰 ✅ 🇬🇪"));
 
         LinearLayout phone = ui.card(body);
-        ui.title(phone, "On this phone");
-        toggle(phone, "Clear each copy after 10 seconds", prefs.getBoolean("clear", true),
+        ui.title(phone, getString(R.string.on_phone));
+        toggle(phone, getString(R.string.clear), prefs.getBoolean("clear", true),
                 on -> prefs.edit().putBoolean("clear", on).apply());
-        ui.text(phone, "Your own notifications stay. If copies also vanish from the watch, "
-                + "switch this off.", 14, ui.muted);
+        ui.text(phone, getString(R.string.clear_text), 14, ui.muted);
 
-        ui.button(body, "Show the tutorial again", false, v -> { page = 0; show(GUIDE); });
+        languageButton(body);
+        ui.button(body, getString(R.string.tutorial_again), false, v -> { page = 0; show(GUIDE); });
         TextView version = ui.text(body, version(), 13, ui.muted);
         version.setGravity(Gravity.CENTER);
         version.setTextIsSelectable(true);     // testers can copy it into a report
+    }
+
+    /** Android 13 can set a language for one app; earlier ones follow the phone's. */
+    private void languageButton(LinearLayout into) {
+        if (Build.VERSION.SDK_INT >= 33) ui.button(into, getString(R.string.language_button)
+                + " · " + getResources().getConfiguration().getLocales().get(0).getDisplayLanguage(
+                        getResources().getConfiguration().getLocales().get(0)), false,
+                v -> startActivity(new Intent(Settings.ACTION_APP_LOCALE_SETTINGS,
+                        Uri.parse("package:" + getPackageName()))));
+    }
+
+    private String scriptName(UnicodeScript sc) {
+        switch (sc) {
+            case CYRILLIC: return getString(R.string.script_cyrillic);
+            case GREEK: return getString(R.string.script_greek);
+            case HAN: return getString(R.string.script_han);
+            case HIRAGANA: return getString(R.string.script_hiragana);
+            case KATAKANA: return getString(R.string.script_katakana);
+            case HANGUL: return getString(R.string.script_hangul);
+            case THAI: return getString(R.string.script_thai);
+            case HEBREW: return getString(R.string.script_hebrew);
+            case ARABIC: return getString(R.string.script_arabic);
+            default: return sc.name();
+        }
     }
 
     private void preset(Set<String> original) {
@@ -320,8 +329,8 @@ public class Main extends Activity {
     private String version() {
         try {
             android.content.pm.PackageInfo i = getPackageManager().getPackageInfo(getPackageName(), 0);
-            return "Version " + i.versionName + " (" + i.getLongVersionCode() + ") · Android "
-                    + Build.VERSION.RELEASE;
+            return getString(R.string.version, i.versionName, i.getLongVersionCode(),
+                    Build.VERSION.RELEASE);
         } catch (PackageManager.NameNotFoundException e) {
             return "";
         }
@@ -339,7 +348,7 @@ public class Main extends Activity {
         mark.setGravity(Gravity.CENTER);
         mark.setTextColor(done ? ui.card : ui.muted);
         mark.setBackground(ui.round(done ? ui.ok : ui.background, 16));
-        mark.setContentDescription(done ? "Done" : "To do");
+        mark.setContentDescription(getString(done ? R.string.done_mark : R.string.todo_mark));
         row.addView(mark, ui.dp(32), ui.dp(32));
         LinearLayout words = ui.column();
         words.setPadding(ui.dp(12), 0, ui.dp(8), 0);
@@ -355,19 +364,19 @@ public class Main extends Activity {
 
     private void preview(LinearLayout body) {
         LinearLayout card = ui.card(body);
-        ui.title(card, "Try it");
-        ui.text(card, "Type anything to see what the watch will get.", 14, ui.muted);
+        ui.title(card, getString(R.string.try_it));
+        ui.text(card, getString(R.string.try_text), 14, ui.muted);
         TextView[] result = new TextView[1];
         EditText input = field(card, prefs.getString("sample", "გამარჯობა! როგორ ხარ? 🔥"), s -> {
             prefs.edit().putString("sample", s).apply();
             if (result[0] != null) result[0].setText(Translit.apply(s, prefs));
         });
-        input.setContentDescription("Sample text");
+        input.setContentDescription(getString(R.string.sample));
         result[0] = ui.text(card, Translit.apply(input.getText(), prefs), 18, ui.accent);
-        ui.button(card, "Send to watch", true, v ->
-                send(false, "Test", input.getText().toString()));
-        ui.button(card, "Send original, without converting", false, v ->
-                send(true, "Test", input.getText().toString()));
+        ui.button(card, getString(R.string.send), true, v ->
+                send(false, getString(R.string.test), input.getText().toString()));
+        ui.button(card, getString(R.string.send_raw), false, v ->
+                send(true, getString(R.string.test), input.getText().toString()));
     }
 
     private void askToPost() {
@@ -382,10 +391,10 @@ public class Main extends Activity {
 
     private void send(boolean raw, String title, String text) {
         if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
-            Toast.makeText(this, "Allow notifications first (step 1)", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.allow_first, Toast.LENGTH_LONG).show();
             return;
         }
-        Toast.makeText(this, "Sending in 5 seconds: lock your phone", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, R.string.sending, Toast.LENGTH_LONG).show();
         Context app = getApplicationContext();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (raw) Mirror.raw(app, "test-raw", title, text);
@@ -396,12 +405,12 @@ public class Main extends Activity {
     // ---- app list
 
     private void apps(LinearLayout body) {
-        ui.button(body, "← Done", false, v -> show(HOME))
+        ui.button(body, getString(R.string.back), false, v -> show(HOME))
                 .setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
-        ui.title(body, "Apps to copy").setTextSize(26);
+        ui.title(body, getString(R.string.apps_title)).setTextSize(26);
         LinearLayout list = ui.column();
         EditText search = field(body, "", null);
-        search.setHint("Search apps");
+        search.setHint(R.string.search);
 
         PackageManager pm = getPackageManager();
         Set<String> seen = strings("seen");
@@ -426,12 +435,12 @@ public class Main extends Activity {
             groups.get(group).put(label + " " + pkg, r);
         }
 
-        ui.text(body, "\"Hide message text\" sends only the title, such as the sender.",
+        ui.text(body, getString(R.string.hide_note),
                 14, ui.muted);
         body.addView(list);
         List<View> headers = new ArrayList<>(), rows = new ArrayList<>();
         for (int i = 0; i < GROUPS.length; i++)
-            section(list, GROUPS[i], groups.get(i), i < GROUPS.length - 1, headers, rows);
+            section(list, getString(GROUPS[i]), groups.get(i), i < GROUPS.length - 1, headers, rows);
         search.addTextChangedListener(watcher(q -> {
             String needle = q.toLowerCase(Locale.ROOT).trim();
             for (View row : rows) row.setVisibility(
@@ -458,13 +467,13 @@ public class Main extends Activity {
         if (selectable) {
             boolean every = true;
             for (ResolveInfo r : apps.values()) every &= chosen.contains(r.activityInfo.packageName);
-            TextView all = ui.button(list, every ? "Clear all" : "Select all", false, null);
+            TextView all = ui.button(list, getString(every ? R.string.clear_all : R.string.select_all), false, null);
             all.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
-            all.setContentDescription((every ? "Clear all " : "Select all ") + name);
+            all.setContentDescription(all.getText() + " " + name);
             all.setOnClickListener(v -> {
-                boolean on = !"Clear all".contentEquals(all.getText());
+                boolean on = !getString(R.string.clear_all).contentEquals(all.getText());
                 for (Switch s : members) s.setChecked(on);
-                all.setText(on ? "Clear all" : "Select all");
+                all.setText(on ? R.string.clear_all : R.string.select_all);
                 all.setContentDescription(all.getText() + " " + name);
             });
             headers.add(all);
@@ -478,9 +487,9 @@ public class Main extends Activity {
                 member("apps", pkg, on);
                 hide.setVisibility(on ? View.VISIBLE : View.GONE);
             });
-            hide.setText("Hide message text");
+            hide.setText(R.string.hide_text);
             hide.setTextColor(ui.muted);
-            hide.setContentDescription("Hide message text of " + label);
+            hide.setContentDescription(getString(R.string.hide_text_of, label));
             hide.setChecked(strings("private").contains(pkg));
             hide.setVisibility(chosen.contains(pkg) ? View.VISIBLE : View.GONE);
             hide.setOnCheckedChangeListener((b, on) -> member("private", pkg, on));
@@ -489,7 +498,7 @@ public class Main extends Activity {
             row.addView(hide, indent);
             Drawable icon = r.loadIcon(pm);
             icon.setBounds(0, 0, ui.dp(36), ui.dp(36));
-            s.setCompoundDrawables(icon, null, null, null);
+            s.setCompoundDrawablesRelative(icon, null, null, null);
             s.setCompoundDrawablePadding(ui.dp(14));
             row.setTag(label.toLowerCase(Locale.ROOT));
             members.add(s);

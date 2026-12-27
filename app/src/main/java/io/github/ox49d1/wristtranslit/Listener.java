@@ -41,7 +41,7 @@ public class Listener extends NotificationListenerService {
         // "title only" apps: who or what, never the message itself
         if (p.getStringSet("private", new HashSet<>()).contains(pkg))
             text = null;
-        String body = title == null && text == null ? "New notification" : title == null ? String.valueOf(text)
+        String body = title == null && text == null ? getString(R.string.new_notification) : title == null ? String.valueOf(text)
                 : text == null ? title.toString() : title + ": " + text;
 
         // apps re-post unchanged notifications: don't buzz the wrist twice

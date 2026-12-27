@@ -11,7 +11,7 @@ final class Mirror {
         android.content.SharedPreferences p = c.getSharedPreferences("p", 0);
         String head = Translit.apply(title, p), body = Translit.apply(text, p);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Latin copies",
+        NotificationChannel ch = new NotificationChannel(CHANNEL, c.getString(R.string.channel),
                 NotificationManager.IMPORTANCE_DEFAULT);
         ch.setSound(null, null);          // the original already made its sound
         ch.enableVibration(false);
@@ -35,7 +35,7 @@ final class Mirror {
     /** The untouched text, to see what the watch makes of Georgian by itself. */
     static void raw(Context c, String tag, CharSequence title, CharSequence text) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("test", "Tests",
+        nm.createNotificationChannel(new NotificationChannel("test", c.getString(R.string.channel_tests),
                 NotificationManager.IMPORTANCE_DEFAULT));
         nm.notify(tag, 1, new Notification.Builder(c, "test")
                 .setSmallIcon(R.drawable.ic_stat)

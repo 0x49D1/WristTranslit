@@ -25,6 +25,8 @@ final class Translit {
     static String apply(CharSequence in, SharedPreferences p) {
         if (in == null) return "";
         String text = latin(in.toString(), p.getStringSet("original", new HashSet<>()));
+        // Azerbaijani is Latin already, but few watch fonts have this letter
+        if (p.getBoolean("schwa", true)) text = text.replace('\u0259', 'e').replace('\u018F', 'E');
         return p.getBoolean("emoji", true) ? emoji(text, p.getString("keep", DEFAULT_KEEP)) : text;
     }
 
@@ -44,11 +46,32 @@ final class Translit {
                 int n = c >= 0x1C90 && c <= 0x1CB0 ? c - 0x1C90 : c - 0x10D0;
                 if (n >= 0 && n < GEORGIAN.length) { flush(out, run, any); out.append(GEORGIAN[n]); continue; }
             }
+            String extra = convert && sc == UnicodeScript.ARABIC ? persianOrUrdu(c) : null;
+            if (extra != null) { flush(out, run, any); out.append(extra); continue; }
             if (convert) run.appendCodePoint(c);
             else { flush(out, run, any); out.appendCodePoint(punctuation(c, original)); }
         }
         flush(out, run, any);
         return out.toString();
+    }
+
+    /** Letters Persian and Urdu add to Arabic, spelled as people type them. */
+    private static String persianOrUrdu(int c) {
+        switch (c) {
+            case 0x067E: return "p";
+            case 0x0686: return "ch";
+            case 0x0698: return "zh";
+            case 0x06AF: return "g";
+            case 0x06A9: return "k";
+            case 0x06CC: return "y";
+            case 0x0679: return "t";
+            case 0x0688: return "d";
+            case 0x0691: return "r";
+            case 0x06BA: return "n";
+            case 0x06BE: case 0x06C1: return "h";
+            case 0x06D2: return "e";
+            default: return null;
+        }
     }
 
     /** Marks Unicode files under no script, that a watch without the script can't draw either. */

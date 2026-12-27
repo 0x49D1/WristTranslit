@@ -16,7 +16,7 @@
             <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
     </queries>
-    <application android:allowBackup="false" android:label="WristTranslit" android:icon="@mipmap/ic_launcher"
+    <application android:allowBackup="false" android:supportsRtl="true" android:localeConfig="@xml/locales" android:label="WristTranslit" android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
         <activity android:name=".Main" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
