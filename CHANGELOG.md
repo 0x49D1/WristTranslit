@@ -2,10 +2,12 @@
 
 All notable changes, plus some that are only notable to us.
 
-## 0.25: Put a bracket on it
+## 0.25: Less noise, more wrist
 
-- The source app now wears brackets: `[WhatsApp]`. Your wrist can tell who's delivering the gossip from the gossip itself.
-- Under the hood, a small fix so the Gradle build passes on GitHub. It was being picky about Android 10, bless it.
+- The source app now wears brackets: `[WhatsApp]`. Your wrist can tell who's delivering the gossip from the gossip itself. ([`6522d5a`](https://github.com/0x49D1/WristTranslit/commit/6522d5a7725ecf99e6921f5e13485550abb295c0))
+- `ფ` is now `f`. The official spelling gave us `inpormatsia`, which sounds like information with a head cold. ([`821aa32`](https://github.com/0x49D1/WristTranslit/commit/821aa327a120dbd372856f33a0df4b532ed057ba))
+- Links shrink to `[link]`. No more scrolling through three screens of `?utm_source=` to find out it was a cat video. ([`821aa32`](https://github.com/0x49D1/WristTranslit/commit/821aa327a120dbd372856f33a0df4b532ed057ba))
+- A small fix so the Gradle build passes on GitHub. It was being picky about Android 10, bless it. ([`79c484f`](https://github.com/0x49D1/WristTranslit/commit/79c484f191f524282d09082492cd3f6e66a5f992))
 
 ## 0.24: The first one you can actually download
 

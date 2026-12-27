@@ -23,6 +23,7 @@ written in Latin letters. Your watch's companion app forwards that copy.
 - Non-Latin scripts become Latin letters; mixed messages are handled piece by piece.
 - Presets for COROS, Garmin and Suunto keep the scripts those watches list as
   supported, and a test shows what any other watch can draw.
+- Web addresses shrink to `[link]`.
 - Emoji other than faces (and a list you choose) become words, like `[fire]`.
 - Apps grouped into messaging, email, banking and browsers, with search.
 - Per app, you can send only the title and hide the message text.
