@@ -45,10 +45,25 @@ final class Translit {
                 if (n >= 0 && n < GEORGIAN.length) { flush(out, run, any); out.append(GEORGIAN[n]); continue; }
             }
             if (convert) run.appendCodePoint(c);
-            else { flush(out, run, any); out.appendCodePoint(c); }
+            else { flush(out, run, any); out.appendCodePoint(punctuation(c, original)); }
         }
         flush(out, run, any);
         return out.toString();
+    }
+
+    /** Marks Unicode files under no script, that a watch without the script can't draw either. */
+    private static int punctuation(int c, Set<String> original) {
+        boolean arabic = !original.contains("ARABIC");
+        switch (c) {
+            case 0x060C: return arabic ? ',' : c;
+            case 0x061B: return arabic ? ';' : c;
+            case 0x061F: return arabic ? '?' : c;
+            case 0x06D4: return arabic ? '.' : c;
+            case 0x0589:                              // Armenian full stop
+            case 0x0964: case 0x0965:                 // danda, shared by Indian scripts
+            case 0x10FB: return '.';                  // Georgian paragraph mark
+            default: return c;
+        }
     }
 
     private static void flush(StringBuilder out, StringBuilder run, Transliterator any) {
