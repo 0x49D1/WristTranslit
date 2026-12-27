@@ -54,7 +54,8 @@ public class Listener extends NotificationListenerService {
         // apps re-post unchanged notifications: don't buzz the wrist twice
         String content = app + "\n" + body + "\n" + stamp(n);
         if (content.equals(sent.put(sbn.getKey(), content))) return;
-        Mirror.post(this, sbn.getKey(), app, body, n.contentIntent);
+        // bracketed, so the source stands apart from the message on a small screen
+        Mirror.post(this, sbn.getKey(), "[" + app + "]", body, n.contentIntent);
     }
 
     /** Tells a second "ok" from the first one posted again. */

@@ -2,6 +2,11 @@
 
 All notable changes, plus some that are only notable to us.
 
+## 0.25: Put a bracket on it
+
+- The source app now wears brackets: `[WhatsApp]`. Your wrist can tell who's delivering the gossip from the gossip itself.
+- Under the hood, a small fix so the Gradle build passes on GitHub. It was being picky about Android 10, bless it.
+
 ## 0.24: The first one you can actually download
 
 Versions 0.1 to 0.23 all happened in one very long day. They are survived by this release.
