@@ -1,4 +1,4 @@
-package dev.translit;
+package io.github.ox49d1.wristtranslit;
 
 import android.Manifest;
 import android.app.Activity;

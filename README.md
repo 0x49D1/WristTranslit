@@ -37,13 +37,15 @@ which your watch's app then handles under its own privacy terms.
 
 ## Building
 
-`./build.sh` builds `translit.apk` without Gradle. It is written for Arch Linux
-ARM (aarch64) and expects:
+With JDK 17 and the Android SDK (platform 35):
 
-- `jdk17-openjdk`, `qemu-user`, `python`
-- in `~/.local/share/android-sdk`: `platform/android-35` and
-  `build-tools/android-15` (from Google's platform 35 and build-tools 35.0.1
-  zips), `aapt2/aapt2` (from the `com.android.tools.build:aapt2` Linux jar),
-  and `x86root/` (x86_64 glibc and libgcc, for running aapt2 under qemu)
+    ./gradlew assembleDebug
 
-The first build creates `debug.keystore`, a test key. Don't release with it.
+The APK lands in `app/build/outputs/apk/debug/`.
+
+Google ships no aarch64 `aapt2`, so on an ARM Linux machine use `./build.sh`
+instead. It is written for Arch Linux ARM and expects `jdk17-openjdk`,
+`qemu-user`, `python`, and in `~/.local/share/android-sdk`:
+`platform/android-35`, `build-tools/android-15` (from Google's platform 35 and
+build-tools 35.0.1 zips), `aapt2/aapt2` (from the `com.android.tools.build:aapt2`
+Linux jar) and `x86root/` (x86_64 glibc and libgcc).
