@@ -26,7 +26,7 @@ final class Translit {
         if (in == null) return "";
         String text = latin(in.toString(), p.getStringSet("original", new HashSet<>()));
         // Azerbaijani is Latin already, but few watch fonts have this letter
-        if (p.getBoolean("schwa", true)) text = text.replace('\u0259', 'e').replace('\u018F', 'E');
+        text = text.replace('\u0259', 'e').replace('\u018F', 'E');
         return p.getBoolean("emoji", true) ? emoji(text, p.getString("keep", DEFAULT_KEEP)) : text;
     }
 

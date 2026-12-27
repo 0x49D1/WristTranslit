@@ -265,10 +265,6 @@ public class Main extends Activity {
             }
         }
 
-        toggle(lang, getString(R.string.schwa), prefs.getBoolean("schwa", true), on -> {
-            prefs.edit().putBoolean("schwa", on).apply();
-            scroll.post(this::render);
-        });
 
         LinearLayout emoji = ui.card(body);
         ui.title(emoji, getString(R.string.emoji));
