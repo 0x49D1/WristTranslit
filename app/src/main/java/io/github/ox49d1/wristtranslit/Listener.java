@@ -5,6 +5,7 @@ import android.app.NotificationManager;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Parcelable;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import java.util.*;
@@ -37,13 +38,28 @@ public class Listener extends NotificationListenerService {
             app = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
         } catch (PackageManager.NameNotFoundException ignored) { }
         // the app is the heading; who wrote goes first in the message
-        String body = title == null ? String.valueOf(text)
+        // "title only" apps: who or what, never the message itself
+        if (p.getStringSet("private", new HashSet<>()).contains(pkg))
+            text = null;
+        String body = title == null && text == null ? "New notification" : title == null ? String.valueOf(text)
                 : text == null ? title.toString() : title + ": " + text;
 
         // apps re-post unchanged notifications: don't buzz the wrist twice
-        String content = app + "\n" + body;
+        String content = app + "\n" + body + "\n" + stamp(n);
         if (content.equals(sent.put(sbn.getKey(), content))) return;
         Mirror.post(this, sbn.getKey(), app, body, n.contentIntent);
+    }
+
+    /** Tells a second "ok" from the first one posted again. */
+    private static long stamp(Notification n) {
+        Parcelable[] messages = n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+        if (messages != null && messages.length > 0
+                && messages[messages.length - 1] instanceof Bundle) {
+            long time = ((Bundle) messages[messages.length - 1]).getLong("time");
+            if (time != 0) return time;
+        }
+        // an app that asks to alert once is updating, not saying something new
+        return (n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0 ? 0 : n.when;
     }
 
     @Override public void onNotificationRemoved(StatusBarNotification sbn) {

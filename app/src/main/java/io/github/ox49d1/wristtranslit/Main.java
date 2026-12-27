@@ -369,6 +369,8 @@ public class Main extends Activity {
             groups.get(group).put(label + " " + pkg, r);
         }
 
+        ui.text(body, "\"Hide message text\" sends only the title, such as the sender.",
+                14, ui.muted);
         body.addView(list);
         List<View> headers = new ArrayList<>(), rows = new ArrayList<>();
         for (int i = 0; i < GROUPS.length; i++)
@@ -412,14 +414,29 @@ public class Main extends Activity {
         }
         for (ResolveInfo r : apps.values()) {
             String pkg = r.activityInfo.packageName, label = r.loadLabel(pm).toString();
-            Switch s = toggle(list, label, chosen.contains(pkg), on -> member("apps", pkg, on));
+            LinearLayout row = ui.column();
+            list.addView(row);
+            CheckBox hide = new CheckBox(this);
+            Switch s = toggle(row, label, chosen.contains(pkg), on -> {
+                member("apps", pkg, on);
+                hide.setVisibility(on ? View.VISIBLE : View.GONE);
+            });
+            hide.setText("Hide message text");
+            hide.setTextColor(ui.muted);
+            hide.setContentDescription("Hide message text of " + label);
+            hide.setChecked(strings("private").contains(pkg));
+            hide.setVisibility(chosen.contains(pkg) ? View.VISIBLE : View.GONE);
+            hide.setOnCheckedChangeListener((b, on) -> member("private", pkg, on));
+            LinearLayout.LayoutParams indent = new LinearLayout.LayoutParams(-2, -2);
+            indent.setMarginStart(ui.dp(46));
+            row.addView(hide, indent);
             Drawable icon = r.loadIcon(pm);
             icon.setBounds(0, 0, ui.dp(36), ui.dp(36));
             s.setCompoundDrawables(icon, null, null, null);
             s.setCompoundDrawablePadding(ui.dp(14));
-            s.setTag(label.toLowerCase(Locale.ROOT));
+            row.setTag(label.toLowerCase(Locale.ROOT));
             members.add(s);
-            rows.add(s);
+            rows.add(row);
         }
     }
 
