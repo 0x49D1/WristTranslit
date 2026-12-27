@@ -20,13 +20,20 @@ public class Listener extends NotificationListenerService {
         SharedPreferences p = getSharedPreferences("p", 0);
         // remember who sends messages, so the app list can offer them first
         if (Notification.CATEGORY_MESSAGE.equals(n.category)) {
-            Set<String> seen = new HashSet<>(p.getStringSet("seen", new HashSet<>()));
-            if (seen.add(pkg)) p.edit().putStringSet("seen", seen).apply();
+            Set<String> seen = p.getStringSet("seen", new HashSet<>());
+            if (!seen.contains(pkg)) {
+                seen = new HashSet<>(seen);
+                seen.add(pkg);
+                p.edit().putStringSet("seen", seen).apply();
+            }
         }
         if (!p.getStringSet("apps", new HashSet<>()).contains(pkg)) return;
         if ((n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_GROUP_SUMMARY)) != 0) return;
 
         Bundle e = n.extras;
+        // progress bars update many times a minute: none of that belongs on a wrist
+        if (e.getInt(Notification.EXTRA_PROGRESS_MAX) > 0
+                || e.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)) return;
         CharSequence title = e.getCharSequence(Notification.EXTRA_TITLE);
         CharSequence text = e.getCharSequence(Notification.EXTRA_BIG_TEXT);
         if (text == null) text = e.getCharSequence(Notification.EXTRA_TEXT);

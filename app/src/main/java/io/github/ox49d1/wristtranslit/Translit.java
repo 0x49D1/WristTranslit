@@ -22,6 +22,8 @@ final class Translit {
         "s", "t", "u", "p", "k", "gh", "q", "sh", "ch", "ts", "dz", "ts", "ch", "kh", "j", "h"
     };
 
+    private static Transliterator any;
+
     static String apply(CharSequence in, SharedPreferences p) {
         if (in == null) return "";
         String text = latin(in.toString(), p.getStringSet("original", new HashSet<>()));
@@ -32,7 +34,6 @@ final class Translit {
 
     /** Every script but Latin and the exempted ones becomes Latin. */
     private static String latin(String s, Set<String> original) {
-        Transliterator any = Transliterator.getInstance("Any-Latin; Latin-ASCII");
         StringBuilder out = new StringBuilder(), run = new StringBuilder();
         for (int i = 0; i < s.length(); ) {
             int c = s.codePointAt(i);
@@ -44,14 +45,14 @@ final class Translit {
             if (convert && sc == UnicodeScript.GEORGIAN) {
                 // our own table: ICU's spelling isn't how people type Georgian
                 int n = c >= 0x1C90 && c <= 0x1CB0 ? c - 0x1C90 : c - 0x10D0;
-                if (n >= 0 && n < GEORGIAN.length) { flush(out, run, any); out.append(GEORGIAN[n]); continue; }
+                if (n >= 0 && n < GEORGIAN.length) { flush(out, run); out.append(GEORGIAN[n]); continue; }
             }
             String extra = convert && sc == UnicodeScript.ARABIC ? persianOrUrdu(c) : null;
-            if (extra != null) { flush(out, run, any); out.append(extra); continue; }
+            if (extra != null) { flush(out, run); out.append(extra); continue; }
             if (convert) run.appendCodePoint(c);
-            else { flush(out, run, any); out.appendCodePoint(punctuation(c, original)); }
+            else { flush(out, run); out.appendCodePoint(punctuation(c, original)); }
         }
-        flush(out, run, any);
+        flush(out, run);
         return out.toString();
     }
 
@@ -89,8 +90,9 @@ final class Translit {
         }
     }
 
-    private static void flush(StringBuilder out, StringBuilder run, Transliterator any) {
+    private static void flush(StringBuilder out, StringBuilder run) {
         if (run.length() == 0) return;
+        if (any == null) any = Transliterator.getInstance("Any-Latin; Latin-ASCII");
         out.append(any.transliterate(run.toString()));
         run.setLength(0);
     }
