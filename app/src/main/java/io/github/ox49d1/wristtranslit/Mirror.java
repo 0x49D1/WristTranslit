@@ -22,9 +22,14 @@ final class Mirror {
                 .setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
-                .setTimeoutAfter(5 * 60 * 1000);
+                .setTimeoutAfter(lifetime(p));
         if (open != null) b.setContentIntent(open);
         nm.notify(tag, 1, b.build());
+    }
+
+    /** The watch has its copy within seconds; the phone needn't keep a second one. */
+    private static long lifetime(android.content.SharedPreferences p) {
+        return p.getBoolean("clear", true) ? 10 * 1000 : 60 * 60 * 1000;
     }
 
     /** The untouched text, to see what the watch makes of Georgian by itself. */
@@ -34,6 +39,7 @@ final class Mirror {
                 NotificationManager.IMPORTANCE_DEFAULT));
         nm.notify(tag, 1, new Notification.Builder(c, "test")
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle(title).setContentText(text).build());
+                .setContentTitle(title).setContentText(text)
+                .setTimeoutAfter(lifetime(c.getSharedPreferences("p", 0))).build());
     }
 }

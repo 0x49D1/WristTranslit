@@ -61,9 +61,10 @@ public class Main extends Activity {
     private SharedPreferences prefs;
     private int screen, page, scrollHome;
     private ScrollView scroll;
-    private boolean allEmoji;
+    private boolean showSteps;
 
     @Override protected void onCreate(Bundle state) {
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
         super.onCreate(state);
         ui = new Ui(this);
         prefs = getSharedPreferences("p", 0);
@@ -108,6 +109,7 @@ public class Main extends Activity {
         LinearLayout root = ui.column();
         root.setBackgroundColor(ui.background);
         root.setFitsSystemWindows(true);
+        root.setFocusableInTouchMode(true);   // takes the focus from text fields
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout body = ui.column();
@@ -184,10 +186,13 @@ public class Main extends Activity {
                 .setPadding(0, 0, 0, ui.dp(12));
 
         LinearLayout setup = ui.card(body);
+        if (done == 4 && !showSteps) {
+            ui.button(setup, "Show setup steps", false, v -> { showSteps = true; render(); });
+        } else {
         step(setup, posts, 1, "Show notifications", null, "Allow", v -> askToPost());
-        LinearLayout read = step(setup, reads, 2, "Read notifications", null, "Allow", v ->
+        step(setup, reads, 2, "Read notifications", null, "Allow", v ->
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        if (!reads) ui.button(read, "Greyed out? Open app info", false, v -> startActivity(
+        if (!reads) ui.button(setup, "Greyed out? Open app info", false, v -> startActivity(
                 new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.parse("package:" + getPackageName()))));
         step(setup, chosen > 0, 3, "Choose apps",
@@ -199,6 +204,7 @@ public class Main extends Activity {
                     prefs.edit().putBoolean("watch", !watch).apply();
                     render();
                 });
+        }
 
         preview(body);
 
@@ -239,6 +245,13 @@ public class Main extends Activity {
         ui.button(emoji, "Send untouched emoji to the watch", false, v -> send(true, "Emoji test",
                 "😂 👍🏽 ❤️ 🔥 🎉 🤣 🥰 ✅ 🇬🇪"));
 
+        LinearLayout phone = ui.card(body);
+        ui.title(phone, "On this phone");
+        toggle(phone, "Clear each copy after 10 seconds", prefs.getBoolean("clear", true),
+                on -> prefs.edit().putBoolean("clear", on).apply());
+        ui.text(phone, "Your own notifications stay. If copies also vanish from the watch, "
+                + "switch this off.", 14, ui.muted);
+
         ui.button(body, "Show the tutorial again", false, v -> { page = 0; show(GUIDE); });
     }
 
@@ -248,7 +261,7 @@ public class Main extends Activity {
     }
 
     /** One line of the checklist: a mark, what it is, and the button that does it. */
-    private LinearLayout step(LinearLayout into, boolean done, int number, String label,
+    private void step(LinearLayout into, boolean done, int number, String label,
             String detail, String action, View.OnClickListener l) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -271,7 +284,6 @@ public class Main extends Activity {
             TextView b = ui.button(row, action, !done, l);
             b.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
         }
-        return words;
     }
 
     private void preview(LinearLayout body) {

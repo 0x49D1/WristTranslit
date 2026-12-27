@@ -9,7 +9,7 @@
     </queries>
     <application android:allowBackup="false" android:label="WristTranslit" android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
-        <activity android:name=".Main" android:exported="true">
+        <activity android:name=".Main" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
