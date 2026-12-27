@@ -125,12 +125,10 @@ public class Main extends Activity {
         else if (screen == APPS) apps(body);
         else home(body);
         setContentView(root);
-        WindowInsetsController bars = Build.VERSION.SDK_INT >= 30
-                ? getWindow().getInsetsController() : null;
-        if (bars != null) {
+        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
             int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                     | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            bars.setSystemBarsAppearance(ui.dark ? 0 : light, light);
+            getWindow().getInsetsController().setSystemBarsAppearance(ui.dark ? 0 : light, light);
         }
         getWindow().getDecorView().setBackgroundColor(ui.background);
         if (screen == HOME) scroll.post(() -> scroll.scrollTo(0, scrollHome));
