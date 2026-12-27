@@ -7,8 +7,8 @@
             <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
     </queries>
-    <application android:label="WristTranslit" android:icon="@android:drawable/sym_action_chat"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+    <application android:allowBackup="false" android:label="WristTranslit" android:icon="@mipmap/ic_launcher"
+        android:theme="@android:style/Theme.DeviceDefault.DayNight">
         <activity android:name=".Main" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

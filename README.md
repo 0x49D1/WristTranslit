@@ -13,12 +13,9 @@ app forwards that copy.
 
 ## Setup
 
-1. Install the APK and allow notifications.
-2. Tap **Allow notification access**. For a sideloaded app Android may first
-   need Settings → Apps → WristTranslit → ⋮ → **Allow restricted settings**.
-3. Tick your messaging apps.
-4. In your watch's app, turn notifications on for WristTranslit and off for the
-   ticked apps.
+The app opens with a short tutorial, then a checklist: allow notifications,
+allow reading them, choose apps, and turn WristTranslit on (and those apps off)
+in your watch's app. The **Try it** box previews what the watch will get.
 
 Needs Android 10 or newer.
 

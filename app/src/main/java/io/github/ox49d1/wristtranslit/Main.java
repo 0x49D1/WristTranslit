@@ -2,19 +2,25 @@ package io.github.ox49d1.wristtranslit;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.*;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
 import android.provider.Telephony;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.View;
+import android.view.*;
 import android.widget.*;
 import java.lang.Character.UnicodeScript;
 import java.util.*;
 
 public class Main extends Activity {
+    private static final int HOME = 0, APPS = 1, GUIDE = 2;
+
     private static final Set<String> MESSENGERS = new HashSet<>(Arrays.asList(
             "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.telegram.messenger.web",
             "org.thunderdog.challegram", "com.facebook.orca", "com.facebook.mlite", "com.viber.voip",
@@ -24,141 +30,368 @@ public class Main extends Activity {
             "com.tencent.mm", "com.skype.raider", "im.vector.app", "io.element.android.x",
             "com.linkedin.android", "com.twitter.android"));
 
+    /** Title and body of each tutorial page. */
+    private static final String[][] PAGES = {
+        {"⌚", "Your language, on your wrist",
+         "Many watches can't draw Georgian, Armenian and other scripts, so messages arrive blank "
+         + "or as boxes.\n\nWristTranslit posts a copy in Latin letters, which your watch can show:\n\n"
+         + "გამარჯობა  →  gamarjoba"},
+        {"🔔", "Let it read notifications",
+         "Android asks you to allow two things: showing notifications, and reading them.\n\n"
+         + "If reading is greyed out as a \"restricted setting\", open the app's info page, tap ⋮ and "
+         + "choose \"Allow restricted settings\".\n\nThe app has no internet permission."},
+        {"💬", "Choose your chat apps",
+         "Only the apps you tick are copied. Messaging apps are listed first, and you can search for "
+         + "any other app."},
+        {"✅", "One switch in your watch app",
+         "In your watch's companion app, open notification settings:\n\n"
+         + "• turn ON WristTranslit\n• turn OFF the apps you ticked\n\n"
+         + "Otherwise each message arrives twice. Then send a test from the main screen."},
+    };
+
+    private Ui ui;
     private SharedPreferences prefs;
-    private LinearLayout list;
-    private int pad;
+    private int screen, page, scrollHome;
+    private ScrollView scroll;
+    private boolean allEmoji;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        ui = new Ui(this);
         prefs = getSharedPreferences("p", 0);
-        pad = (int) (16 * getResources().getDisplayMetrics().density);
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(pad, pad, pad, pad);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFitsSystemWindows(true);
-        scroll.addView(list);
-        setContentView(scroll);
-        fill();
-        if (Build.VERSION.SDK_INT >= 33)
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        screen = prefs.getBoolean("guided", false) ? HOME : GUIDE;
+        if (state != null) {
+            screen = state.getInt("screen");
+            page = state.getInt("page");
+        }
     }
 
-    private void fill() {
-        list.removeAllViews();
-        button("Allow notification access", v ->
-                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("screen", screen);
+        out.putInt("page", page);
+    }
 
-        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        Set<String> seen = prefs.getStringSet("seen", new HashSet<>());
-        String sms = Telephony.Sms.getDefaultSmsPackage(this);
-        TreeMap<String, String[]> messaging = new TreeMap<>(), other = new TreeMap<>();
-        for (ResolveInfo r : getPackageManager().queryIntentActivities(launcher, 0)) {
-            String pkg = r.activityInfo.packageName;
-            if (pkg.equals(getPackageName())) continue;
-            String label = r.loadLabel(getPackageManager()).toString();
-            boolean chat = MESSENGERS.contains(pkg) || seen.contains(pkg) || pkg.equals(sms);
-            (chat ? messaging : other).put(label.toLowerCase() + pkg, new String[]{label, pkg});
+    // back from a system settings screen: the checklist may have changed
+    @Override protected void onResume() {
+        super.onResume();
+        render();
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] results) {
+        render();
+    }
+
+    @Override public void onBackPressed() {
+        if (screen == APPS) show(HOME);
+        else if (screen == GUIDE && page > 0) { page--; render(); }
+        else super.onBackPressed();
+    }
+
+    private void show(int next) {
+        if (screen == HOME && scroll != null) scrollHome = scroll.getScrollY();
+        screen = next;
+        scroll = null;
+        render();
+    }
+
+    private void render() {
+        if (screen == HOME && scroll != null) scrollHome = scroll.getScrollY();
+        LinearLayout root = ui.column();
+        root.setBackgroundColor(ui.background);
+        root.setFitsSystemWindows(true);
+        scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout body = ui.column();
+        body.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(16));
+        scroll.addView(body);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (screen == GUIDE) guide(root, body);
+        else if (screen == APPS) apps(body);
+        else home(body);
+        setContentView(root);
+        WindowInsetsController bars = Build.VERSION.SDK_INT >= 30
+                ? getWindow().getInsetsController() : null;
+        if (bars != null) {
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            bars.setSystemBarsAppearance(ui.dark ? 0 : light, light);
+        }
+        getWindow().getDecorView().setBackgroundColor(ui.background);
+        if (screen == HOME) scroll.post(() -> scroll.scrollTo(0, scrollHome));
+    }
+
+    // ---- tutorial
+
+    private void guide(LinearLayout root, LinearLayout body) {
+        String[] p = PAGES[page];
+        body.setGravity(Gravity.CENTER_VERTICAL);
+        ui.text(body, p[0], 56, ui.text).setGravity(Gravity.CENTER);
+        TextView title = ui.title(body, p[1]);
+        title.setTextSize(26);
+        title.setGravity(Gravity.CENTER);
+        TextView text = ui.text(body, p[2], 16, ui.muted);
+        text.setGravity(Gravity.CENTER);
+        text.setLineSpacing(0, 1.15f);
+        text.setPadding(ui.dp(8), ui.dp(16), ui.dp(8), 0);
+
+        LinearLayout foot = ui.column();
+        foot.setPadding(ui.dp(24), 0, ui.dp(24), ui.dp(16));
+        root.addView(foot);
+        StringBuilder dots = new StringBuilder();
+        for (int i = 0; i < PAGES.length; i++) dots.append(i == page ? "● " : "○ ");
+        TextView d = ui.text(foot, dots.toString().trim(), 14, ui.accent);
+        d.setGravity(Gravity.CENTER);
+        d.setContentDescription("Page " + (page + 1) + " of " + PAGES.length);
+        boolean last = page == PAGES.length - 1;
+        ui.button(foot, last ? "Start setup" : "Next", true, v -> {
+            if (!last) { page++; render(); }
+            else finishGuide();
+        });
+        ui.button(foot, "Skip", false, v -> finishGuide())
+                .setVisibility(last ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    private void finishGuide() {
+        prefs.edit().putBoolean("guided", true).apply();
+        scrollHome = 0;
+        show(HOME);
+    }
+
+    // ---- main screen
+
+    private void home(LinearLayout body) {
+        TextView name = ui.title(body, "WristTranslit");
+        name.setTextSize(28);
+
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        boolean posts = nm.areNotificationsEnabled();
+        boolean reads = nm.isNotificationListenerAccessGranted(new ComponentName(this, Listener.class));
+        int chosen = strings("apps").size();
+        boolean watch = prefs.getBoolean("watch", false);
+        int done = (posts ? 1 : 0) + (reads ? 1 : 0) + (chosen > 0 ? 1 : 0) + (watch ? 1 : 0);
+
+        ui.text(body, done == 4 ? "Ready: copies are sent to your watch."
+                : "Setup: " + done + " of 4 done", 15, done == 4 ? ui.ok : ui.muted)
+                .setPadding(0, 0, 0, ui.dp(12));
+
+        LinearLayout setup = ui.card(body);
+        step(setup, posts, 1, "Show notifications", null, "Allow", v -> askToPost());
+        LinearLayout read = step(setup, reads, 2, "Read notifications", null, "Allow", v ->
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        if (!reads) ui.button(read, "Greyed out? Open app info", false, v -> startActivity(
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName()))));
+        step(setup, chosen > 0, 3, "Choose apps",
+                chosen == 0 ? "None chosen yet" : chosen + " chosen",
+                chosen == 0 ? "Choose" : "Change", v -> show(APPS));
+        step(setup, watch, 4, "Set up your watch app",
+                "Turn on WristTranslit there, turn off the chosen apps.",
+                watch ? "Undo" : "I've done it", v -> {
+                    prefs.edit().putBoolean("watch", !watch).apply();
+                    render();
+                });
+
+        preview(body);
+
+        LinearLayout lang = ui.card(body);
+        ui.title(lang, "Keep in original");
+        ui.text(lang, "Everything else becomes Latin letters. Switch on only what your watch "
+                + "draws properly.", 14, ui.muted);
+        for (UnicodeScript sc : Translit.SCRIPTS) {
+            String label = sc.name().charAt(0) + sc.name().substring(1).toLowerCase(Locale.ROOT);
+            if (sc == UnicodeScript.HAN) label = "Chinese characters";
+            toggle(lang, label, strings("original").contains(sc.name()),
+                    on -> member("original", sc.name(), on));
         }
 
-        heading("Messaging apps");
-        button("Select all messaging apps", v -> {
-            Set<String> set = new HashSet<>(prefs.getStringSet("apps", new HashSet<>()));
-            for (String[] a : messaging.values()) set.add(a[1]);
-            prefs.edit().putStringSet("apps", set).apply();
-            fill();
+        LinearLayout emoji = ui.card(body);
+        ui.title(emoji, "Emoji");
+        toggle(emoji, "Write rare emoji as words, like [fire]", prefs.getBoolean("emoji", true),
+                on -> {
+            prefs.edit().putBoolean("emoji", on).apply();
+            scroll.post(this::render);   // so the preview follows
         });
-        for (String[] a : messaging.values()) check(a[0], "apps", a[1], new HashSet<>());
-        note("In your watch's app, turn notifications on for WristTranslit and off for the ticked apps.");
+        ui.text(emoji, "Faces are always kept. Also keep these:", 14, ui.muted);
+        EditText keep = field(emoji, prefs.getString("keep", Translit.DEFAULT_KEEP),
+                s -> prefs.edit().putString("keep", s).apply());
+        keep.setContentDescription("Emoji to keep");
+        ui.button(emoji, "Send untouched emoji to the watch", false, v -> send(true, "Emoji test",
+                "😂 👍🏽 ❤️ 🔥 🎉 🤣 🥰 ✅ 🇬🇪"));
 
-        Button more = button("Show other apps", null);
-        LinearLayout rest = new LinearLayout(this);
-        rest.setOrientation(LinearLayout.VERTICAL);
-        rest.setVisibility(View.GONE);
-        list.addView(rest);
-        for (String[] a : other.values()) rest.addView(box(a[0], "apps", a[1], new HashSet<>()));
-        more.setOnClickListener(v -> rest.setVisibility(
-                rest.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
+        ui.button(body, "Show the tutorial again", false, v -> { page = 0; show(GUIDE); });
+    }
 
-        heading("Languages");
-        note("Everything is written in Latin letters. Tick what your watch shows well, to keep it as is.");
-        for (UnicodeScript sc : Translit.SCRIPTS)
-            check(sc.name().charAt(0) + sc.name().substring(1).toLowerCase(Locale.ROOT),
-                    "original", sc.name(), new HashSet<>());
+    /** One line of the checklist: a mark, what it is, and the button that does it. */
+    private LinearLayout step(LinearLayout into, boolean done, int number, String label,
+            String detail, String action, View.OnClickListener l) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, ui.dp(6), 0, ui.dp(6));
+        into.addView(row);
+        TextView mark = new TextView(this);
+        mark.setText(done ? "✓" : String.valueOf(number));
+        mark.setGravity(Gravity.CENTER);
+        mark.setTextColor(done ? ui.card : ui.muted);
+        mark.setBackground(ui.round(done ? ui.ok : ui.background, 16));
+        mark.setContentDescription(done ? "Done" : "To do");
+        row.addView(mark, ui.dp(32), ui.dp(32));
+        LinearLayout words = ui.column();
+        words.setPadding(ui.dp(12), 0, ui.dp(8), 0);
+        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        ui.text(words, label, 16, ui.text);
+        if (detail != null) ui.text(words, detail, 13, ui.muted).setPadding(0, 0, 0, 0);
+        // finished permissions need no button
+        if (!done || number > 2) {
+            TextView b = ui.button(row, action, !done, l);
+            b.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        }
+        return words;
+    }
 
-        heading("Emoji");
-        CheckBox words = new CheckBox(this);
-        words.setText("Write rare emoji as words, like [fire]");
-        words.setChecked(prefs.getBoolean("emoji", true));
-        words.setOnCheckedChangeListener((b, on) -> prefs.edit().putBoolean("emoji", on).apply());
-        list.addView(words);
-        note("Faces are always kept. Other emoji your watch can show:");
-        EditText keep = new EditText(this);
-        keep.setText(prefs.getString("keep", Translit.DEFAULT_KEEP));
-        keep.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            public void afterTextChanged(Editable s) {
-                prefs.edit().putString("keep", s.toString()).apply();
-            }
+    private void preview(LinearLayout body) {
+        LinearLayout card = ui.card(body);
+        ui.title(card, "Try it");
+        ui.text(card, "Type anything to see what the watch will get.", 14, ui.muted);
+        TextView[] result = new TextView[1];
+        EditText input = field(card, prefs.getString("sample", "გამარჯობა! როგორ ხარ? 🔥"), s -> {
+            prefs.edit().putString("sample", s).apply();
+            if (result[0] != null) result[0].setText(Translit.apply(s, prefs));
         });
-        list.addView(keep);
-
-        heading("Test (sends after 5 seconds: lock the phone)");
-        button("Languages", v -> test(false, "\u10d2\u10d0\u10db\u10d0\u10e0\u10ef\u10dd\u10d1\u10d0 / "
-                + "\u0532\u0561\u0580\u0587 / \u05e9\u05dc\u05d5\u05dd / \u041f\u0440\u0438\u0432\u0435\u0442"));
-        String emoji = "\uD83D\uDE02 \uD83D\uDC4D\uD83C\uDFFD \u2764\uFE0F \uD83D\uDD25 \uD83C\uDF89 "
-                + "\uD83E\uDD23 \uD83E\uDD70 \u2705 \uD83C\uDDEC\uD83C\uDDEA";
-        button("Emoji, converted", v -> test(false, emoji));
-        button("Emoji, untouched (see what the watch draws)", v -> test(true, emoji));
+        input.setContentDescription("Sample text");
+        result[0] = ui.text(card, Translit.apply(input.getText(), prefs), 18, ui.accent);
+        ui.button(card, "Send to watch", true, v ->
+                send(false, "Test", input.getText().toString()));
+        ui.button(card, "Send original, without converting", false, v ->
+                send(true, "Test", input.getText().toString()));
     }
 
-    private void heading(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(20);
-        t.setPadding(0, pad, 0, pad / 2);
-        list.addView(t);
+    private void askToPost() {
+        if (Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked", false)) {
+            prefs.edit().putBoolean("asked", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        } else {     // Android stops asking after a refusal: go to the settings
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        }
     }
 
-    private void note(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setPadding(0, pad / 2, 0, pad / 2);
-        list.addView(t);
-    }
-
-    private Button button(String label, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setOnClickListener(l);
-        list.addView(b);
-        return b;
-    }
-
-    private void check(String label, String key, String value, Set<String> defaults) {
-        list.addView(box(label, key, value, defaults));
-    }
-
-    /** A checkbox that keeps value in or out of the string set under key. */
-    private CheckBox box(String label, String key, String value, Set<String> defaults) {
-        CheckBox box = new CheckBox(this);
-        box.setText(label);
-        box.setChecked(prefs.getStringSet(key, defaults).contains(value));
-        box.setOnCheckedChangeListener((b, on) -> {
-            Set<String> set = new HashSet<>(prefs.getStringSet(key, defaults));
-            if (on) set.add(value); else set.remove(value);
-            prefs.edit().putStringSet(key, set).apply();
-        });
-        return box;
-    }
-
-    private void test(boolean raw, String text) {
-        Toast.makeText(this, "Sending in 5 seconds", Toast.LENGTH_SHORT).show();
+    private void send(boolean raw, String title, String text) {
+        if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
+            Toast.makeText(this, "Allow notifications first (step 1)", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(this, "Sending in 5 seconds: lock your phone", Toast.LENGTH_LONG).show();
         Context app = getApplicationContext();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (raw) Mirror.raw(app, "test-raw", "Test", text);
-            else Mirror.post(app, "test", "Test", text, null);
+            if (raw) Mirror.raw(app, "test-raw", title, text);
+            else Mirror.post(app, "test", title, text, null);
         }, 5000);
+    }
+
+    // ---- app list
+
+    private void apps(LinearLayout body) {
+        ui.button(body, "← Done", false, v -> show(HOME))
+                .setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        ui.title(body, "Apps to copy").setTextSize(26);
+        LinearLayout list = ui.column();
+        EditText search = field(body, "", null);
+        search.setHint("Search apps");
+
+        PackageManager pm = getPackageManager();
+        Set<String> seen = strings("seen");
+        String sms = Telephony.Sms.getDefaultSmsPackage(this);
+        TreeMap<String, ResolveInfo> messaging = new TreeMap<>(), other = new TreeMap<>();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
+            String pkg = r.activityInfo.packageName;
+            if (pkg.equals(getPackageName())) continue;
+            boolean chat = MESSENGERS.contains(pkg) || seen.contains(pkg) || pkg.equals(sms);
+            (chat ? messaging : other).put(r.loadLabel(pm).toString().toLowerCase() + " " + pkg, r);
+        }
+
+        if (!messaging.isEmpty()) ui.button(body, "Select all messaging apps", false, v -> {
+            Set<String> set = strings("apps");
+            for (ResolveInfo r : messaging.values()) set.add(r.activityInfo.packageName);
+            prefs.edit().putStringSet("apps", set).apply();
+            render();
+        });
+        body.addView(list);
+        List<View> headings = new ArrayList<>(), rows = new ArrayList<>();
+        section(list, "Messaging", messaging, headings, rows);
+        section(list, "Other apps", other, headings, rows);
+        search.addTextChangedListener(watcher(q -> {
+            String needle = q.toLowerCase().trim();
+            for (View row : rows) row.setVisibility(
+                    ((String) row.getTag()).contains(needle) ? View.VISIBLE : View.GONE);
+            for (View h : headings) h.setVisibility(needle.isEmpty() ? View.VISIBLE : View.GONE);
+        }));
+    }
+
+    private void section(LinearLayout list, String name, Map<String, ResolveInfo> apps,
+            List<View> headings, List<View> rows) {
+        if (apps.isEmpty()) return;
+        headings.add(ui.title(list, name));
+        PackageManager pm = getPackageManager();
+        Set<String> chosen = strings("apps");
+        for (ResolveInfo r : apps.values()) {
+            String pkg = r.activityInfo.packageName, label = r.loadLabel(pm).toString();
+            Switch s = toggle(list, label, chosen.contains(pkg), on -> member("apps", pkg, on));
+            Drawable icon = r.loadIcon(pm);
+            icon.setBounds(0, 0, ui.dp(36), ui.dp(36));
+            s.setCompoundDrawables(icon, null, null, null);
+            s.setCompoundDrawablePadding(ui.dp(14));
+            s.setTag(label.toLowerCase());
+            rows.add(s);
+        }
+    }
+
+    // ---- small parts
+
+    private interface OnText { void set(String s); }
+    private interface OnSwitch { void set(boolean on); }
+
+    private Switch toggle(LinearLayout into, String label, boolean on, OnSwitch change) {
+        Switch s = new Switch(this);
+        s.setText(label);
+        s.setTextSize(16);
+        s.setTextColor(ui.text);
+        s.setMinHeight(ui.dp(52));
+        s.setChecked(on);
+        s.setOnCheckedChangeListener((b, v) -> change.set(v));
+        into.addView(s, new LinearLayout.LayoutParams(-1, -2));
+        return s;
+    }
+
+    private EditText field(LinearLayout into, String value, OnText change) {
+        EditText e = new EditText(this);
+        e.setText(value);
+        e.setTextColor(ui.text);
+        e.setHintTextColor(ui.muted);
+        into.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        if (change != null) e.addTextChangedListener(watcher(change));
+        return e;
+    }
+
+    private TextWatcher watcher(OnText change) {
+        return new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(Editable s) { change.set(s.toString()); }
+        };
+    }
+
+    /** A copy: the set SharedPreferences hands out must not be changed. */
+    private Set<String> strings(String key) {
+        return new HashSet<>(prefs.getStringSet(key, new HashSet<>()));
+    }
+
+    private void member(String key, String value, boolean in) {
+        Set<String> set = strings(key);
+        if (in) set.add(value); else set.remove(value);
+        prefs.edit().putStringSet(key, set).apply();
+        // the preview depends on these
+        if (screen == HOME) scroll.post(this::render);
     }
 }

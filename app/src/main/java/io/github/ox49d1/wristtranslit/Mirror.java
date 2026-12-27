@@ -17,7 +17,7 @@ final class Mirror {
         ch.enableVibration(false);
         nm.createNotificationChannel(ch);
         Notification.Builder b = new Notification.Builder(c, CHANNEL)
-                .setSmallIcon(android.R.drawable.sym_action_chat)
+                .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(head)
                 .setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
@@ -33,7 +33,7 @@ final class Mirror {
         nm.createNotificationChannel(new NotificationChannel("test", "Tests",
                 NotificationManager.IMPORTANCE_DEFAULT));
         nm.notify(tag, 1, new Notification.Builder(c, "test")
-                .setSmallIcon(android.R.drawable.sym_action_chat)
+                .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title).setContentText(text).build());
     }
 }
