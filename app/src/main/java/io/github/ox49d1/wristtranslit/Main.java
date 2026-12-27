@@ -17,6 +17,7 @@ import android.view.*;
 import android.widget.*;
 import java.lang.Character.UnicodeScript;
 import java.util.*;
+import java.util.regex.Pattern;
 
 public class Main extends Activity {
     private static final int HOME = 0, APPS = 1, GUIDE = 2;
@@ -38,6 +39,15 @@ public class Main extends Activity {
     private static final Set<String> SUUNTO_DRAWS = new HashSet<>(Arrays.asList(
             "CYRILLIC", "GREEK", "HEBREW", "HAN", "HIRAGANA", "KATAKANA", "HANGUL", "THAI"));
 
+    private static final String[] GROUPS = {
+        "Messaging", "Email", "Banking and payments", "Browsers", "Other apps"
+    };
+
+    /** Android has no category for banks: go by words in the package or name. */
+    private static final Pattern MONEY = Pattern.compile(
+            "bank|ბანკ|банк|wallet|paypal|paysera|revolut|transferwise|binance"
+            + "|(^|[. _])(pay|tbc|bog|wise)([. _]|$)|walletnfcrel|paisa");
+
     /** Title and body of each tutorial page. */
     private static final String[][] PAGES = {
         {"⌚", "Your language, on your wrist",
@@ -49,8 +59,8 @@ public class Main extends Activity {
          + "If reading is greyed out as a \"restricted setting\", open the app's info page, tap ⋮ and "
          + "choose \"Allow restricted settings\".\n\nThe app has no internet permission."},
         {"💬", "Choose your chat apps",
-         "Only the apps you tick are copied. Messaging apps are listed first, and you can search for "
-         + "any other app."},
+         "Only the apps you tick are copied. They're grouped into messaging, email, banking and "
+         + "browsers, and you can search for any app."},
         {"✅", "One switch in your watch app",
          "In your watch's companion app, open notification settings:\n\n"
          + "• turn ON WristTranslit\n• turn OFF the apps you ticked\n\n"
@@ -339,39 +349,67 @@ public class Main extends Activity {
         PackageManager pm = getPackageManager();
         Set<String> seen = strings("seen");
         String sms = Telephony.Sms.getDefaultSmsPackage(this);
-        TreeMap<String, ResolveInfo> messaging = new TreeMap<>(), other = new TreeMap<>();
+        Set<String> mail = handlers(new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")));
+        Set<String> web = handlers(new Intent(Intent.ACTION_VIEW, Uri.parse("http://"))
+                .addCategory(Intent.CATEGORY_BROWSABLE));
+        List<TreeMap<String, ResolveInfo>> groups = new ArrayList<>();
+        for (int i = 0; i < GROUPS.length; i++) groups.add(new TreeMap<>());
         Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
             String pkg = r.activityInfo.packageName;
             if (pkg.equals(getPackageName())) continue;
-            boolean chat = MESSENGERS.contains(pkg) || seen.contains(pkg) || pkg.equals(sms);
-            (chat ? messaging : other).put(r.loadLabel(pm).toString().toLowerCase() + " " + pkg, r);
+            String label = r.loadLabel(pm).toString().toLowerCase(Locale.ROOT);
+            int group = MESSENGERS.contains(pkg) || pkg.equals(sms) ? 0
+                    : mail.contains(pkg) ? 1
+                    : MONEY.matcher(pkg.toLowerCase(Locale.ROOT)).find()
+                            || MONEY.matcher(label).find() ? 2
+                    : web.contains(pkg) ? 3
+                    : seen.contains(pkg) ? 0     // sends messages, though we didn't know it
+                    : 4;
+            groups.get(group).put(label + " " + pkg, r);
         }
 
-        if (!messaging.isEmpty()) ui.button(body, "Select all messaging apps", false, v -> {
-            Set<String> set = strings("apps");
-            for (ResolveInfo r : messaging.values()) set.add(r.activityInfo.packageName);
-            prefs.edit().putStringSet("apps", set).apply();
-            render();
-        });
         body.addView(list);
-        List<View> headings = new ArrayList<>(), rows = new ArrayList<>();
-        section(list, "Messaging", messaging, headings, rows);
-        section(list, "Other apps", other, headings, rows);
+        List<View> headers = new ArrayList<>(), rows = new ArrayList<>();
+        for (int i = 0; i < GROUPS.length; i++)
+            section(list, GROUPS[i], groups.get(i), i < GROUPS.length - 1, headers, rows);
         search.addTextChangedListener(watcher(q -> {
-            String needle = q.toLowerCase().trim();
+            String needle = q.toLowerCase(Locale.ROOT).trim();
             for (View row : rows) row.setVisibility(
                     ((String) row.getTag()).contains(needle) ? View.VISIBLE : View.GONE);
-            for (View h : headings) h.setVisibility(needle.isEmpty() ? View.VISIBLE : View.GONE);
+            for (View h : headers) h.setVisibility(needle.isEmpty() ? View.VISIBLE : View.GONE);
         }));
     }
 
+    private Set<String> handlers(Intent intent) {
+        Set<String> packages = new HashSet<>();
+        for (ResolveInfo r : getPackageManager().queryIntentActivities(intent, PackageManager.MATCH_ALL))
+            packages.add(r.activityInfo.packageName);
+        return packages;
+    }
+
+    /** A heading, a switch for the whole group, and one for each app. */
     private void section(LinearLayout list, String name, Map<String, ResolveInfo> apps,
-            List<View> headings, List<View> rows) {
+            boolean selectable, List<View> headers, List<View> rows) {
         if (apps.isEmpty()) return;
-        headings.add(ui.title(list, name));
+        headers.add(ui.title(list, name + " (" + apps.size() + ")"));
         PackageManager pm = getPackageManager();
         Set<String> chosen = strings("apps");
+        List<Switch> members = new ArrayList<>();
+        if (selectable) {
+            boolean every = true;
+            for (ResolveInfo r : apps.values()) every &= chosen.contains(r.activityInfo.packageName);
+            TextView all = ui.button(list, every ? "Clear all" : "Select all", false, null);
+            all.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+            all.setContentDescription((every ? "Clear all " : "Select all ") + name);
+            all.setOnClickListener(v -> {
+                boolean on = !"Clear all".contentEquals(all.getText());
+                for (Switch s : members) s.setChecked(on);
+                all.setText(on ? "Clear all" : "Select all");
+                all.setContentDescription(all.getText() + " " + name);
+            });
+            headers.add(all);
+        }
         for (ResolveInfo r : apps.values()) {
             String pkg = r.activityInfo.packageName, label = r.loadLabel(pm).toString();
             Switch s = toggle(list, label, chosen.contains(pkg), on -> member("apps", pkg, on));
@@ -379,7 +417,8 @@ public class Main extends Activity {
             icon.setBounds(0, 0, ui.dp(36), ui.dp(36));
             s.setCompoundDrawables(icon, null, null, null);
             s.setCompoundDrawablePadding(ui.dp(14));
-            s.setTag(label.toLowerCase());
+            s.setTag(label.toLowerCase(Locale.ROOT));
+            members.add(s);
             rows.add(s);
         }
     }
