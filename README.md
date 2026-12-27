@@ -1,36 +1,60 @@
+<p align="center"><img src="docs/icon.png" width="96" alt=""></p>
+
 # WristTranslit
 
 Read phone notifications on watches that can't draw your language.
 
-WristTranslit watches the notifications of the apps you tick and posts a copy
-written in Latin letters (`გამარჯობა` → `gamarjoba`). Your watch's companion
-app forwards that copy.
+<p align="center">
+  <img src="docs/demo.gif" width="720" alt="A Georgian message shows as boxes on a watch; with WristTranslit it reads gamarjoba! rogor khar?">
+  <br><sub>Illustration, not a photo of a real watch.</sub>
+</p>
 
-- Every non-Latin script is converted; you can exempt those your watch shows.
-- Georgian is spelled the way people type it, without apostrophes.
+WristTranslit watches the notifications of the apps you tick and posts a copy
+written in Latin letters. Your watch's companion app forwards that copy.
+
+## Screenshots
+
+| Main screen | Settings | Tutorial |
+|:---:|:---:|:---:|
+| <img src="docs/main.png" width="240" alt="Main screen with a live preview and watch presets"> | <img src="docs/settings.png" width="240" alt="Emoji and phone settings"> | <img src="docs/tour.gif" width="240" alt="The tutorial, page by page"> |
+
+## Features
+
+- Non-Latin scripts become Latin letters; mixed messages are handled piece by piece.
+- Presets for COROS, Garmin and Suunto keep the scripts those watches list as
+  supported, and a test shows what any other watch can draw.
 - Emoji other than faces (and a list you choose) become words, like `[fire]`.
-- The source app is the heading; the sender starts the message.
+- Apps grouped into messaging, email, banking and browsers, with search.
+- Per app, you can send only the title and hide the message text.
+- Copies clear from the phone after 10 seconds.
+- Interface in English, Russian, Georgian, Armenian, Arabic, Persian and Azerbaijani.
 
 ## Setup
 
-The app opens with a short tutorial, then a checklist: allow notifications,
-allow reading them, choose apps, and turn WristTranslit on (and those apps off)
-in your watch's app. The **Try it** box previews what the watch will get.
+1. Install the APK and follow the tutorial.
+2. Allow notifications, then allow reading them. For an app installed from a
+   file, Android may first need App info → ⋮ → **Allow restricted settings**.
+3. Choose your apps.
+4. In your watch's app, turn notifications on for WristTranslit and off for the
+   chosen apps.
 
 Needs Android 10 or newer.
 
 ## Status
 
-Early. An early version worked with a COROS PACE 4; the language and emoji
-conversion added since still needs testing. Other watches that forward phone
-notifications should work but are untried. Unofficial: not affiliated with or
-endorsed by any watch maker.
+Early. Basic Georgian conversion has worked on a COROS PACE 4. Later features
+and the watch presets still need testing on real watches; reports are welcome.
+The presets come from the makers' menu language lists, which may not match what
+notifications can show. Unofficial: not affiliated with or endorsed by any watch
+maker.
 
 ## Privacy
 
-The app has no internet permission. Notification text is processed on the
-phone and not stored in files; the copies are ordinary Android notifications,
-which your watch's app then handles under its own privacy terms.
+The app has no internet permission. Android's notification access lets it see
+all notifications; it copies only those of the apps you tick, and remembers
+which apps send messages so it can list them first. The copies are ordinary
+Android notifications, which your watch's app handles under its own privacy
+terms.
 
 ## Building
 
